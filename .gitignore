@@ -1,0 +1,10 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+notespulse.db
+notespulse.db-shm
+notespulse.db-wal
+.DS_Store
+inbox_files/
+*.log
