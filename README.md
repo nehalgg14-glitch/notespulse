@@ -42,7 +42,7 @@ chmod +x run.sh && ./run.sh
 
 Then open **http://127.0.0.1:8000**. On first launch, `notespulse.db` is created automatically and seeded with realistic sample notes, tasks, flashcards, a sample OS study sheet in `./inbox_files/`, two projects, and three career entries.
 
-## Optional: Enable Live Google Antigravity SDK Sync
+## Optional: Enable Live AI Background Sync
 
 By default, NotesPulse OS runs a fast, deterministic **smart-fallback** analyzer so every button works offline with zero setup. To upgrade to live Antigravity agent sync:
 
