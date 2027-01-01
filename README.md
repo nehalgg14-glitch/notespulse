@@ -1,82 +1,100 @@
-# NotesPulse OS 🌸
+# NotesPulse OS
 
-A calm, cute, local-first **Student, Task, Study & Career Operating System** that replaces scattered Notion notes, Todoist lists, Anki decks, and internship spreadsheets in one lightweight app.
+**A local-first Student & Career Operating System** that brings daily notes, tasks, PDF-to-flashcard study tools, project tracking, and career prep into one calm, fast workspace.
 
-## Project Folder Structure
+> **Live Demo:** [https://notespulse-os1.onrender.com/](https://notespulse-os1.onrender.com/)  
+> *(Hosted on Render's free tier — it may take ~30 seconds to wake up on the first visit. The live demo runs with sample data.)*
 
+---
+
+## Why I Built This
+As a student, I was constantly bouncing between Notion, Todoist, Anki, Downloads folders, and spreadsheets just to keep college and career prep organized. I wanted one lightweight, privacy-first app running right on my laptop—where messy notes and dropped lecture PDFs can automatically turn into structured tasks, summaries, and revision flashcards.
+
+---
+
+## Core Spaces
+- **Daily Notes** — Quick capture for class notes, ideas, and daily logs without worrying about manual sorting.
+- **Tasks & Deadlines** — Track action items, priorities, and upcoming due dates in one place.
+- **Study & Flashcards** — Drop lecture PDFs or study sheets into `./inbox_files/` and generate quick summaries and spaced-repetition flashcards.
+- **Career Tracker** — Manage internship applications, roles, statuses, and follow-ups.
+- **Projects Hub** — Keep hackathon ideas, ongoing builds, and portfolio links organized side by side.
+- **Focus Workspace** — A clean, distraction-free view to stay on top of what matters today.
+
+---
+
+## Tech Stack
+- **Backend:** Python, FastAPI, Uvicorn
+- **Database:** SQLite (local-first storage)
+- **Frontend:** HTML, Tailwind CSS, JavaScript
+- **Background Worker:** CLI/cron-ready Python worker (`backend.agent_worker`) with local fallback analysis and optional live AI sync
+
+---
+
+## Project Structure
 ```text
 notespulse-os/
-├── backend/
-│   ├── __init__.py
-│   ├── main.py              # FastAPI REST API + SPA static serving
-│   ├── config.py            # Safe .env loader & path configuration
-│   ├── database.py          # SQLite schema (7 relational tables + foreign keys)
-│   ├── schemas.py           # Pydantic v2 request/response models
-│   ├── agent_worker.py      # Google Antigravity SDK worker + SHA-256 + fallback
-│   └── seed.py              # Idempotent sample data seeder
-├── frontend/
-│   ├── index.html           # 6 connected spaces + command palette + Pulse mascot
-│   ├── css/styles.css       # Cozy Dark (Midnight Lavender) & Cream Light themes
-│   └── js/
-│       ├── api.js           # REST client
-│       ├── views.js         # Renderers for all 6 spaces + 3D flashcards
-│       └── app.js           # Router, theme toggle, keyboard shortcuts, sparkles
-├── inbox_files/             # Watched local folder for dropped PDFs / Markdown
-├── .env.example             # Safe env template (never hardcode keys)
-├── requirements.txt         # Lightweight Python deps
-├── start.bat                # One-command Windows launcher
-└── run.sh                   # One-command macOS/Linux launcher
+├── backend/              # FastAPI server, database models, and background worker
+├── frontend/             # UI templates, styles, and client-side JS
+├── inbox_files/          # Local drop folder for personal PDFs/slides (gitignored)
+├── .env.example          # Environment variable template
+├── .gitignore            # Excludes private DB, .env, .venv/, and inbox_files/
+├── requirements.txt      # Python dependencies
+├── start.bat             # One-click launcher for Windows
+└── run.sh                # One-click launcher for macOS / Linux
 ```
 
-## Quick Start (One Command)
+---
 
-**Windows:**
-```bat
-start.bat
-```
+## Run Locally
 
-**macOS / Linux:**
+### 1. Clone the repository
 ```bash
-chmod +x run.sh && ./run.sh
+git clone [https://github.com/nehalgg14-glitch/notespulse-os.git](https://github.com/nehalgg14-glitch/notespulse-os.git)
+cd notespulse-os
 ```
 
-Then open **http://127.0.0.1:8000**. On first launch, `notespulse.db` is created automatically and seeded with realistic sample notes, tasks, flashcards, a sample OS study sheet in `./inbox_files/`, two projects, and three career entries.
+### 2. Quick Start
+- **Windows:** Double-click `start.bat` (or run `.\start.bat` in PowerShell)
+- **macOS / Linux:** Run `./run.sh`
 
-## Optional: Enable Live AI Background Sync
+### 3. Manual Setup (optional)
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate  |  Mac/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn backend.main:app --reload
+```
+Open `http://127.0.0.1:8000` in your browser. On first launch, the app initializes a fresh local `notespulse.db` with sample data.
 
-By default, NotesPulse OS runs a fast, deterministic **smart-fallback** analyzer so every button works offline with zero setup. To upgrade to live Antigravity agent sync:
+---
+
+## Optional: Live AI Background Sync
+By default, NotesPulse OS runs a local fallback analyzer so every feature works offline with zero setup. To enable live AI sync:
 
 ```bash
 pip install google-antigravity
 ```
 
-Then set your key inside `.env` (copied from `.env.example`):
-
+Copy `.env.example` to `.env` and add your API key:
 ```env
 GEMINI_API_KEY=your_api_key_here
 ```
 
-You can also run the background worker directly from the CLI (or hook it up to Task Scheduler / cron):
-
+You can also run the background worker directly from the terminal (or schedule it with Task Scheduler / cron):
 ```bash
 python -m backend.agent_worker
 ```
 
-## Keyboard Shortcuts
+---
 
-- `1`–`6` — Switch between Today, Daily Notes, Tasks, Study Engine, Career, Projects Vault
-- `Ctrl + K` / `⌘ + K` — Quick Jump command palette
-- `Ctrl + S` / `⌘ + S` — Save current Daily Note immediately
-- `Space` — Flip flashcard in Study Engine
-- `1` / `2` / `3` — Rate flashcard (`Again` / `Good` / `Easy`)
-- `Esc` — Close modal or command palette
+## Privacy by Design
+Personal data stays on your machine. The repository's `.gitignore` excludes:
+- `.env` (API keys & secrets)
+- `notespulse.db`, `notespulse.db-shm`, `notespulse.db-wal` (your personal database)
+- `inbox_files/` (your dropped PDFs and slides)
+- `.venv/` (local virtual environment)
 
-## Database Tables (`notespulse.db`)
+---
 
-- `daily_notes` — Date-based markdown notes, AI summaries, tags, related note links
-- `tasks` — CRUD tasks with priority, status, category, due dates & FK to `daily_notes`
-- `documents` — SHA-256 deduplicated files from `./inbox_files/` with summaries & formulas
-- `flashcards` — SM-2 spaced-repetition cards with FK to `documents`
-- `career_items` — Internships/hackathons/certs with FK to `projects`
-- `projects` — Portfolio vault + `"Where I Left Off"` focus checkpoints
-- `agent_runs` — Background sync history & morning/evening briefs
+## License
+Built as a personal student & portfolio project by **Nehal Garg** ([@nehalgg14-glitch](https://github.com/nehalgg14-glitch)).ning briefs
