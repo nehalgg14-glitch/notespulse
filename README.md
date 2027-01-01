@@ -42,6 +42,12 @@ notespulse-os/
 ├── start.bat             # One-click launcher for Windows
 └── run.sh                # One-click launcher for macOS / Linux
 ```
+## 4 Customizable Themes
+Switch up the vibe of your workspace depending on your mood:
+- **Cute, Calm & Cozy** — Soft, comforting aesthetic with playful emojis for relaxed study sessions.
+- **Light Mode** — A clean, bright take on the cozy style for crisp daytime focus.
+- **Superhero HQ** — A sleek, high-energy command-center theme built for powering through deadlines.
+- **Wizarding School** — A magical, Hogwarts-inspired aesthetic to turn late-night studying into a spellbinding session.
 
 ---
 
