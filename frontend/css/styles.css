@@ -67,6 +67,134 @@ html[data-theme="light"] {
   --accent-ink: #2c1e3f;
 }
 
+/* 🦸 Superhero HQ Mode — Deep Red, Navy & Gold (High Contrast) */
+html[data-theme="superhero"],
+html[data-theme="avengers"] {
+  --bg: #0a1024;
+  --bg-dot: rgba(251, 191, 36, 0.11);
+  --surface: rgba(16, 25, 50, 0.94);
+  --surface-solid: #111b38;
+  --surface-soft: rgba(25, 38, 72, 0.8);
+  --surface-hover: rgba(34, 51, 96, 0.9);
+  --border: rgba(251, 191, 36, 0.22);
+  --border-strong: rgba(239, 68, 68, 0.55);
+  --text: #f8fbff;
+  --text-muted: #c2d4f0;
+  --text-soft: #90a8cc;
+  --shadow: 0 14px 36px rgba(2, 6, 18, 0.58);
+  --shadow-soft: 0 4px 18px rgba(185, 28, 28, 0.16);
+  --aura-1: rgba(185, 28, 28, 0.3);
+  --aura-2: rgba(251, 191, 36, 0.18);
+  --aura-3: rgba(37, 99, 235, 0.2);
+  --input-bg: rgba(9, 14, 30, 0.92);
+  --accent-grad: linear-gradient(135deg, #dc2626 0%, #ef4444 42%, #fbbf24 100%);
+  --accent-ink: #0a0f1f;
+  --lilac: #fde047;
+  --lilac-strong: #fbbf24;
+  --blush: #fca5a5;
+  --blush-strong: #ef4444;
+  --butter: #fef08a;
+}
+
+/* 🧙 Wizarding School Mode — Burgundy, Dark Green, Parchment & Gold (High Contrast) */
+html[data-theme="wizarding"],
+html[data-theme="hogwarts"] {
+  --font-display: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+  --bg: #11221b;
+  --bg-dot: rgba(230, 184, 92, 0.13);
+  --surface: rgba(38, 19, 24, 0.94);
+  --surface-solid: #28141a;
+  --surface-soft: rgba(24, 46, 36, 0.82);
+  --surface-hover: rgba(58, 27, 34, 0.9);
+  --border: rgba(230, 184, 92, 0.26);
+  --border-strong: rgba(230, 184, 92, 0.56);
+  --text: #faf0d7;
+  --text-muted: #e3cfa3;
+  --text-soft: #bba579;
+  --shadow: 0 14px 36px rgba(6, 12, 9, 0.58);
+  --shadow-soft: 0 4px 18px rgba(230, 184, 92, 0.14);
+  --aura-1: rgba(127, 29, 29, 0.34);
+  --aura-2: rgba(22, 101, 52, 0.28);
+  --aura-3: rgba(230, 184, 92, 0.18);
+  --input-bg: rgba(17, 32, 26, 0.9);
+  --accent-grad: linear-gradient(135deg, #f3d27a 0%, #d99b38 55%, #991b1b 100%);
+  --accent-ink: #1a0f12;
+  --lilac: #f5d88a;
+  --lilac-strong: #e6b85c;
+  --blush: #fca5a5;
+  --blush-strong: #b91c1c;
+  --butter: #faecc8;
+}
+
+.mode-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mode-caption {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+/* Cute 4-swatch theme picker */
+.theme-picker {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 5px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.theme-swatch {
+  height: 30px;
+  border-radius: var(--radius-pill);
+  border: 2px solid transparent;
+  background: var(--sw-bg);
+  display: grid;
+  place-items: center;
+  font-size: 0.95rem;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.theme-swatch:hover { transform: scale(1.08); }
+.theme-swatch.active {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--border-strong);
+  transform: scale(1.04);
+}
+
+/* Flashcard faces adapted for Superhero HQ & Wizarding School */
+html[data-theme="superhero"] .flashcard-front,
+html[data-theme="avengers"] .flashcard-front {
+  background: linear-gradient(155deg, rgba(185, 28, 28, 0.28), rgba(14, 22, 46, 0.97));
+}
+html[data-theme="superhero"] .flashcard-back,
+html[data-theme="avengers"] .flashcard-back {
+  background: linear-gradient(155deg, rgba(251, 191, 36, 0.2), rgba(14, 22, 46, 0.97));
+}
+html[data-theme="wizarding"] .flashcard-front,
+html[data-theme="hogwarts"] .flashcard-front {
+  background: linear-gradient(155deg, rgba(127, 29, 29, 0.34), rgba(19, 38, 30, 0.97));
+}
+html[data-theme="wizarding"] .flashcard-back,
+html[data-theme="hogwarts"] .flashcard-back {
+  background: linear-gradient(155deg, rgba(230, 184, 92, 0.22), rgba(19, 38, 30, 0.97));
+}
+
+/* Brief banner subtle theme tints */
+html[data-theme="superhero"] .brief-banner,
+html[data-theme="avengers"] .brief-banner {
+  background: linear-gradient(135deg, rgba(185, 28, 28, 0.24), rgba(16, 25, 50, 0.9), rgba(251, 191, 36, 0.16));
+}
+html[data-theme="wizarding"] .brief-banner,
+html[data-theme="hogwarts"] .brief-banner {
+  background: linear-gradient(135deg, rgba(127, 29, 29, 0.3), rgba(20, 48, 37, 0.92), rgba(230, 184, 92, 0.18));
+}
+
 * { box-sizing: border-box; }
 
 html, body {

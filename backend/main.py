@@ -16,7 +16,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -45,19 +45,23 @@ from backend.schemas import (
     TaskCreate,
     TaskUpdate,
 )
-from backend.seed import seed_if_empty
+
+
+_shutdown_event: asyncio.Event | None = None
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    global _shutdown_event
     init_db()
-    seed_if_empty()
+    _shutdown_event = asyncio.Event()
     set_event_loop(asyncio.get_running_loop())
     watcher_task = asyncio.create_task(inbox_watcher_loop(interval_seconds=5))
-    log_activity("system_online", "system", "NotesPulse OS is live & watching", "Auto-watcher active on ./inbox_files/")
     try:
         yield
     finally:
+        if _shutdown_event:
+            _shutdown_event.set()
         watcher_task.cancel()
         try:
             await watcher_task
@@ -819,14 +823,18 @@ def get_activity(limit: int = Query(default=30, ge=1, le=100)) -> list[dict[str,
 
 
 @app.get("/api/stream")
-async def stream_activity() -> StreamingResponse:
+async def stream_activity(request: Request) -> StreamingResponse:
     async def event_gen():
         q = subscribe()
         try:
             yield f"data: {json.dumps({'event_type': 'connected', 'title': 'Live stream connected'})}\n\n"
             while True:
+                if await request.is_disconnected():
+                    break
+                if _shutdown_event and _shutdown_event.is_set():
+                    break
                 try:
-                    event = await asyncio.wait_for(q.get(), timeout=20.0)
+                    event = await asyncio.wait_for(q.get(), timeout=2.0)
                     yield f"data: {json.dumps(event)}\n\n"
                 except asyncio.TimeoutError:
                     yield ": keepalive\n\n"

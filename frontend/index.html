@@ -47,46 +47,46 @@
 
       <button class="search-trigger" id="open-palette-btn" type="button">
         <span class="search-icon">⌘</span>
-        <span>Quick jump…</span>
+        <span id="quick-jump-label">Quick jump…</span>
         <kbd>Ctrl K</kbd>
       </button>
 
       <nav class="nav-list" id="nav-list">
         <button class="nav-item active" data-route="today" type="button">
-          <span class="nav-emoji">🌸</span>
-          <span class="nav-label">Today</span>
+          <span class="nav-emoji" id="nav-em-today">🌸</span>
+          <span class="nav-label" id="nav-lb-today">Today</span>
           <kbd class="nav-key">1</kbd>
         </button>
         <button class="nav-item" data-route="notes" type="button">
-          <span class="nav-emoji">📓</span>
-          <span class="nav-label">Daily Notes</span>
+          <span class="nav-emoji" id="nav-em-notes">📓</span>
+          <span class="nav-label" id="nav-lb-notes">Daily Notes</span>
           <kbd class="nav-key">2</kbd>
         </button>
         <button class="nav-item" data-route="tasks" type="button">
-          <span class="nav-emoji">✨</span>
-          <span class="nav-label">Tasks</span>
+          <span class="nav-emoji" id="nav-em-tasks">✨</span>
+          <span class="nav-label" id="nav-lb-tasks">Tasks</span>
           <span class="nav-badge" id="nav-overdue-badge" hidden>0</span>
           <kbd class="nav-key">3</kbd>
         </button>
         <button class="nav-item" data-route="study" type="button">
-          <span class="nav-emoji">🍓</span>
-          <span class="nav-label">Study Engine</span>
+          <span class="nav-emoji" id="nav-em-study">🍓</span>
+          <span class="nav-label" id="nav-lb-study">Study Engine</span>
           <span class="nav-badge badge-mint" id="nav-cards-badge" hidden>0</span>
           <kbd class="nav-key">4</kbd>
         </button>
         <button class="nav-item" data-route="career" type="button">
-          <span class="nav-emoji">💌</span>
-          <span class="nav-label">Career</span>
+          <span class="nav-emoji" id="nav-em-career">💌</span>
+          <span class="nav-label" id="nav-lb-career">Career</span>
           <kbd class="nav-key">5</kbd>
         </button>
         <button class="nav-item" data-route="projects" type="button">
-          <span class="nav-emoji">🧸</span>
-          <span class="nav-label">Projects Vault</span>
+          <span class="nav-emoji" id="nav-em-projects">🧸</span>
+          <span class="nav-label" id="nav-lb-projects">Projects Vault</span>
           <kbd class="nav-key">6</kbd>
         </button>
         <button class="nav-item" data-route="activity" type="button">
-          <span class="nav-emoji">⚡</span>
-          <span class="nav-label">Live Activity</span>
+          <span class="nav-emoji" id="nav-em-activity">⚡</span>
+          <span class="nav-label" id="nav-lb-activity">Live Activity</span>
           <kbd class="nav-key">7</kbd>
         </button>
       </nav>
@@ -94,18 +94,21 @@
       <div class="sidebar-footer">
         <button class="btn btn-sm" id="sidebar-register-btn" type="button" style="width:100%">
           <span>＋</span>
-          <span>Register Any Event</span>
+          <span id="sidebar-register-label">Register Any Event</span>
         </button>
         <button class="btn-sync" id="sidebar-sync-btn" type="button">
           <span class="sync-spark">✦</span>
-          <span>Run Background Sync</span>
+          <span id="sidebar-sync-label">Run Background Sync</span>
         </button>
-        <div class="footer-row">
-          <button class="chip-btn" id="theme-toggle-btn" type="button" title="Toggle cozy dark/light theme">
-            <span id="theme-icon">🌙</span>
-            <span id="theme-label">Dark</span>
-          </button>
+        <div class="mode-label-row">
+          <span class="mode-caption" id="active-mode-name">Cozy Classic</span>
           <span class="local-pill" id="live-status-pill">● Live</span>
+        </div>
+        <div class="theme-picker" id="theme-picker" role="group" aria-label="Switch Theme Mode">
+          <button class="theme-swatch" data-set-theme="dark" type="button" title="Cozy Dark" style="--sw-bg:linear-gradient(135deg,#c4b5fd,#f9a8d4)">🌙</button>
+          <button class="theme-swatch" data-set-theme="light" type="button" title="Cozy Cream (Light)" style="--sw-bg:linear-gradient(135deg,#fdf7f2,#f9a8d4)">🌷</button>
+          <button class="theme-swatch" data-set-theme="superhero" type="button" title="Superhero HQ" style="--sw-bg:linear-gradient(135deg,#b91c1c,#fbbf24)">🦸</button>
+          <button class="theme-swatch" data-set-theme="wizarding" type="button" title="Wizarding School" style="--sw-bg:linear-gradient(135deg,#7f1d1d,#14532d,#e6b85c)">🧙</button>
         </div>
       </div>
     </aside>
@@ -128,12 +131,12 @@
 
   <!-- Mobile Bottom Nav -->
   <nav class="mobile-nav" aria-label="Mobile Navigation">
-    <button data-route="today" class="mob-btn active" type="button"><span>🌸</span><small>Today</small></button>
-    <button data-route="notes" class="mob-btn" type="button"><span>📓</span><small>Notes</small></button>
-    <button data-route="tasks" class="mob-btn" type="button"><span>✨</span><small>Tasks</small></button>
-    <button data-route="study" class="mob-btn" type="button"><span>🍓</span><small>Study</small></button>
-    <button data-route="career" class="mob-btn" type="button"><span>💌</span><small>Career</small></button>
-    <button data-route="projects" class="mob-btn" type="button"><span>🧸</span><small>Vault</small></button>
+    <button data-route="today" class="mob-btn active" type="button"><span id="mob-em-today">🌸</span><small id="mob-lb-today">Today</small></button>
+    <button data-route="notes" class="mob-btn" type="button"><span id="mob-em-notes">📓</span><small id="mob-lb-notes">Notes</small></button>
+    <button data-route="tasks" class="mob-btn" type="button"><span id="mob-em-tasks">✨</span><small id="mob-lb-tasks">Tasks</small></button>
+    <button data-route="study" class="mob-btn" type="button"><span id="mob-em-study">🍓</span><small id="mob-lb-study">Study</small></button>
+    <button data-route="career" class="mob-btn" type="button"><span id="mob-em-career">💌</span><small id="mob-lb-career">Career</small></button>
+    <button data-route="projects" class="mob-btn" type="button"><span id="mob-em-projects">🧸</span><small id="mob-lb-projects">Vault</small></button>
   </nav>
 
   <!-- Modal -->
@@ -162,6 +165,7 @@
   <div class="sparkle-layer" id="sparkle-layer" aria-hidden="true"></div>
 
   <script src="/js/api.js"></script>
+  <script src="/js/themes.js"></script>
   <script src="/js/views.js"></script>
   <script src="/js/app.js"></script>
 </body>

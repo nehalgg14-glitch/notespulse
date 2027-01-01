@@ -1,4 +1,4 @@
-/* NotesPulse OS — SPA Controller, Theme Toggle, Shortcuts, Modals & Sparkles */
+/* NotesPulse OS — SPA Controller with 3 Complete Theme Modes (Cozy, Superhero HQ, Wizarding School) */
 (function () {
   const { esc, todayIso } = Views.helpers;
 
@@ -25,6 +25,10 @@
   const paletteInput = document.getElementById("palette-input");
   const paletteList = document.getElementById("palette-list");
 
+  function pack() {
+    return ThemeCopy.getPack();
+  }
+
   function setHeader(title, subtitle, actionsHtml = "") {
     titleEl.textContent = title;
     subtitleEl.textContent = subtitle;
@@ -42,12 +46,18 @@
       el.style.transform = "translateY(8px)";
       el.style.transition = "all 0.25s ease";
       setTimeout(() => el.remove(), 250);
-    }, 3200);
+    }, 3400);
   }
 
   function sparkle(count = 12) {
     const layer = document.getElementById("sparkle-layer");
-    const glyphs = ["✨", "🌸", "⭐", "💫", "🍓"];
+    const mode = ThemeCopy.resolveMode(document.documentElement.getAttribute("data-theme") || "dark");
+    const glyphSets = {
+      superhero: ["🦸", "⚡", "🛡️", "💥", "🚀"],
+      wizarding: ["🧙", "✨", "🦉", "🪄", "🕯️"],
+      cozy: ["✨", "🌸", "⭐", "💫", "🍓"],
+    };
+    const glyphs = glyphSets[mode] || glyphSets.cozy;
     const cx = window.innerWidth / 2;
     const cy = window.innerHeight / 2;
     for (let i = 0; i < count; i++) {
@@ -69,8 +79,7 @@
     modalTitle.textContent = title;
     modalBody.innerHTML = bodyHtml;
     modalBackdrop.hidden = false;
-    const firstInput = modalBody.querySelector("input, textarea, select");
-    firstInput?.focus();
+    modalBody.querySelector("input, textarea, select")?.focus();
   }
 
   function closeModal() {
@@ -105,7 +114,7 @@
       modePill.textContent =
         worker.active_mode === "antigravity-sdk"
           ? "✦ Antigravity live"
-          : "local smart-sync";
+          : pack().brandSub;
     }
   }
 
@@ -144,23 +153,26 @@
   };
 
   async function render() {
+    const p = pack();
     try {
       await Views[state.route](ctx);
-    } catch (err) {
-      root.innerHTML = `<div class="card empty-state"><div class="empty-emoji">🥺</div>Could not load view: ${esc(err.message)}</div>`;
+    } catch (_) {
+      root.innerHTML = `<div class="card empty-state"><div class="empty-emoji">⚠️</div>${esc(p.errorGeneric)}</div>`;
     }
   }
 
   async function runBackgroundSync() {
+    const p = pack();
     setSyncing(true);
+    toast(p.loading);
     try {
       const res = await API.runSync();
-      toast(`Synced! ${res.notes_processed} note(s), ${res.tasks_created} new task(s), ${res.files_processed} file(s) ✨`);
+      toast(p.toasts.synced(res.notes_processed, res.tasks_created, res.files_processed));
       sparkle(14);
       await render();
       await refreshBadges();
-    } catch (err) {
-      toast(`Sync failed: ${err.message}`);
+    } catch (_) {
+      toast(p.errorGeneric);
     } finally {
       setSyncing(false);
     }
@@ -168,12 +180,13 @@
 
   // --- Modals ---
   function showTaskModal(existing = null) {
+    const p = pack();
     openModal(
-      existing ? "Edit Task ✨" : "New Task ✨",
+      existing ? p.modals.taskEdit : p.modals.taskNew,
       `<form class="form-stack" id="modal-task-form">
         <div>
           <label class="field-label">Title</label>
-          <input type="text" name="title" value="${esc(existing?.title || "")}" required placeholder="e.g., Review OS deadlock slides" />
+          <input type="text" name="title" value="${esc(existing?.title || "")}" required placeholder="${esc(p.taskInlinePh)}" />
         </div>
         <div class="form-row">
           <div>
@@ -189,7 +202,7 @@
           <div>
             <label class="field-label">Priority</label>
             <select name="priority">
-              ${["High", "Medium", "Low"].map((p) => `<option value="${p}" ${(existing?.priority || "Medium") === p ? "selected" : ""}>${p}</option>`).join("")}
+              ${["High", "Medium", "Low"].map((pr) => `<option value="${pr}" ${(existing?.priority || "Medium") === pr ? "selected" : ""}>${pr}</option>`).join("")}
             </select>
           </div>
           <div>
@@ -200,14 +213,15 @@
           </div>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px">
-          <button class="btn" type="button" id="modal-cancel">Cancel</button>
-          <button class="btn btn-primary" type="submit">${existing ? "Save Task" : "Create Task"}</button>
+          <button class="btn" type="button" id="modal-cancel">${esc(p.modals.cancel)}</button>
+          <button class="btn btn-primary" type="submit">${esc(existing ? p.modals.taskSubmitEdit : p.modals.taskSubmitNew)}</button>
         </div>
       </form>`
     );
     document.getElementById("modal-cancel")?.addEventListener("click", closeModal);
     document.getElementById("modal-task-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const cur = pack();
       const fd = new FormData(e.target);
       const payload = {
         title: fd.get("title"),
@@ -219,24 +233,25 @@
       try {
         if (existing) {
           await API.updateTask(existing.id, payload);
-          toast("Task updated ✓");
+          toast(cur.toasts.taskUpdated);
         } else {
           await API.createTask(payload);
-          toast("Task created ✨");
+          toast(cur.toasts.taskCreated);
         }
         closeModal();
         render();
         refreshBadges();
-      } catch (err) {
-        toast(err.message);
+      } catch (_) {
+        toast(cur.errorGeneric);
       }
     });
   }
 
   function showCardModal() {
     if (!cache.docs.length) return;
+    const p = pack();
     openModal(
-      "Add Flashcard 🍓",
+      p.modals.cardNew,
       `<form class="form-stack" id="modal-card-form">
         <div>
           <label class="field-label">Deck / Study Document</label>
@@ -253,14 +268,15 @@
           <textarea name="answer" rows="3" required placeholder="Write a crisp recall answer..."></textarea>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:8px">
-          <button class="btn" type="button" id="modal-cancel">Cancel</button>
-          <button class="btn btn-primary" type="submit">Add Card</button>
+          <button class="btn" type="button" id="modal-cancel">${esc(p.modals.cancel)}</button>
+          <button class="btn btn-primary" type="submit">${esc(p.modals.cardSubmit)}</button>
         </div>
       </form>`
     );
     document.getElementById("modal-cancel")?.addEventListener("click", closeModal);
     document.getElementById("modal-card-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const cur = pack();
       const fd = new FormData(e.target);
       try {
         await API.createFlashcard({
@@ -268,29 +284,30 @@
           question: fd.get("question"),
           answer: fd.get("answer"),
         });
-        toast("Flashcard added 🍓");
+        toast(cur.toasts.cardAdded);
         closeModal();
         render();
         refreshBadges();
-      } catch (err) {
-        toast(err.message);
+      } catch (_) {
+        toast(cur.errorGeneric);
       }
     });
   }
 
   async function showCareerModal(existing = null) {
+    const p = pack();
     const projects = cache.projects.length ? cache.projects : await API.listProjects();
     openModal(
-      existing ? "Edit Opportunity 💌" : "Add Opportunity 💌",
+      existing ? p.modals.careerEdit : p.modals.careerNew,
       `<form class="form-stack" id="modal-career-form">
         <div class="form-row">
           <div>
             <label class="field-label">Company / Event</label>
-            <input type="text" name="org_name" value="${esc(existing?.org_name || "")}" required placeholder="e.g., Linear" />
+            <input type="text" name="org_name" value="${esc(existing?.org_name || "")}" required />
           </div>
           <div>
             <label class="field-label">Role / Track</label>
-            <input type="text" name="role_or_track" value="${esc(existing?.role_or_track || "")}" required placeholder="e.g., SWE Intern" />
+            <input type="text" name="role_or_track" value="${esc(existing?.role_or_track || "")}" required />
           </div>
         </div>
         <div class="form-row">
@@ -306,10 +323,10 @@
           </div>
         </div>
         <div>
-          <label class="field-label">Link relevant project from Vault</label>
+          <label class="field-label">Link relevant project</label>
           <select name="linked_project_id">
             <option value="">— None —</option>
-            ${projects.map((p) => `<option value="${p.id}" ${existing?.linked_project_id === p.id ? "selected" : ""}>${esc(p.title)}</option>`).join("")}
+            ${projects.map((pr) => `<option value="${pr.id}" ${existing?.linked_project_id === pr.id ? "selected" : ""}>${esc(pr.title)}</option>`).join("")}
           </select>
         </div>
         <div>
@@ -318,17 +335,18 @@
         </div>
         <div>
           <label class="field-label">Notes</label>
-          <textarea name="notes" rows="2" placeholder="What skill/story to highlight?">${esc(existing?.notes || "")}</textarea>
+          <textarea name="notes" rows="2" placeholder="What skill or story to highlight?">${esc(existing?.notes || "")}</textarea>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:8px">
-          <button class="btn" type="button" id="modal-cancel">Cancel</button>
-          <button class="btn btn-primary" type="submit">${existing ? "Save Changes" : "Add Entry"}</button>
+          <button class="btn" type="button" id="modal-cancel">${esc(p.modals.cancel)}</button>
+          <button class="btn btn-primary" type="submit">${esc(existing ? p.modals.careerSubmitEdit : p.modals.careerSubmitNew)}</button>
         </div>
       </form>`
     );
     document.getElementById("modal-cancel")?.addEventListener("click", closeModal);
     document.getElementById("modal-career-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const cur = pack();
       const fd = new FormData(e.target);
       const pid = fd.get("linked_project_id");
       const payload = {
@@ -343,23 +361,24 @@
       try {
         if (existing) {
           await API.updateCareer(existing.id, payload);
-          toast("Opportunity updated ✓");
+          toast(cur.toasts.careerUpdated);
         } else {
           await API.createCareer(payload);
-          toast("Opportunity added 💌");
+          toast(cur.toasts.careerCreated);
         }
         closeModal();
         render();
         refreshBadges();
-      } catch (err) {
-        toast(err.message);
+      } catch (_) {
+        toast(cur.errorGeneric);
       }
     });
   }
 
   function showProjectModal(existing = null) {
+    const p = pack();
     openModal(
-      existing ? "Edit Project 🧸" : "New Project 🧸",
+      existing ? p.modals.projectEdit : p.modals.projectNew,
       `<form class="form-stack" id="modal-project-form">
         <div class="form-row">
           <div>
@@ -390,14 +409,15 @@
           <input type="url" name="repo_url" value="${esc(existing?.repo_url || "")}" placeholder="https://github.com/..." />
         </div>
         <div style="display:flex;justify-content:flex-end;gap:8px">
-          <button class="btn" type="button" id="modal-cancel">Cancel</button>
-          <button class="btn btn-primary" type="submit">${existing ? "Save Project" : "Create Project"}</button>
+          <button class="btn" type="button" id="modal-cancel">${esc(p.modals.cancel)}</button>
+          <button class="btn btn-primary" type="submit">${esc(existing ? p.modals.projectSubmitEdit : p.modals.projectSubmitNew)}</button>
         </div>
       </form>`
     );
     document.getElementById("modal-cancel")?.addEventListener("click", closeModal);
     document.getElementById("modal-project-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const cur = pack();
       const fd = new FormData(e.target);
       const payload = {
         title: fd.get("title"),
@@ -410,29 +430,28 @@
       try {
         if (existing) {
           await API.updateProject(existing.id, payload);
-          toast("Project updated ✓");
+          toast(cur.toasts.projectUpdated);
         } else {
           await API.createProject(payload);
-          toast("Project added to Vault 🧸");
+          toast(cur.toasts.projectCreated);
         }
         closeModal();
         render();
-      } catch (err) {
-        toast(err.message);
+      } catch (_) {
+        toast(cur.errorGeneric);
       }
     });
   }
 
   function showRegisterModal() {
+    const p = pack();
     openModal(
-      "Register Any Event 🌸",
+      p.modals.registerTitle,
       `<form class="form-stack" id="modal-register-form">
-        <p style="margin:0;font-size:0.84rem;color:var(--text-muted)">
-          Paste any confirmation message, hackathon/webinar title, or link from anywhere. NotesPulse auto-files it into Career (+ deadline task), Tasks, or Daily Notes!
-        </p>
+        <p style="margin:0;font-size:0.84rem;color:var(--text-muted)">${esc(p.quickRegDesc)}</p>
         <div>
           <label class="field-label">Event / Registration Text</label>
-          <textarea name="raw_text" rows="3" required placeholder="e.g., Registered for Smart India Hackathon 2027 deadline 2027-01-20 https://sih.gov.in"></textarea>
+          <textarea name="raw_text" rows="3" required placeholder="e.g., Registered for Hackathon 2027 deadline 2027-01-20 https://example.com"></textarea>
         </div>
         <div class="form-row">
           <div>
@@ -465,10 +484,10 @@
           </div>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px">
-          <button class="btn btn-sm btn-ghost" type="button" id="open-clipper-info">🔖 Get 1-Click Clipper</button>
+          <button class="btn btn-sm btn-ghost" type="button" id="open-clipper-info">🔖 ${esc(p.clipperTitle)}</button>
           <div style="display:flex;gap:8px">
-            <button class="btn" type="button" id="modal-cancel">Cancel</button>
-            <button class="btn btn-primary" type="submit">✦ Register Live</button>
+            <button class="btn" type="button" id="modal-cancel">${esc(p.modals.cancel)}</button>
+            <button class="btn btn-primary" type="submit">${esc(p.modals.registerSubmit)}</button>
           </div>
         </div>
       </form>`
@@ -480,6 +499,7 @@
     });
     document.getElementById("modal-register-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const cur = pack();
       const fd = new FormData(e.target);
       try {
         const res = await API.captureEvent({
@@ -489,35 +509,42 @@
           deadline: fd.get("deadline") || null,
           stage: fd.get("stage"),
         });
-        toast(res.summary + " ✨");
+        toast(`${cur.successGeneric} ${res.summary}`);
         sparkle(12);
         closeModal();
         render();
         refreshBadges();
-      } catch (err) {
-        toast(err.message);
+      } catch (_) {
+        toast(cur.errorGeneric);
       }
     });
   }
 
   // --- Command Palette ---
-  const PALETTE_ITEMS = [
-    { icon: "🌸", label: "Go to Today Dashboard", hint: "1", run: () => navigate("today") },
-    { icon: "📓", label: "Go to Daily Notes & Inbox", hint: "2", run: () => navigate("notes") },
-    { icon: "✨", label: "Go to Smart Tasks", hint: "3", run: () => navigate("tasks") },
-    { icon: "🍓", label: "Go to Study & Exam Engine", hint: "4", run: () => navigate("study") },
-    { icon: "💌", label: "Go to Career Tracker", hint: "5", run: () => navigate("career") },
-    { icon: "🧸", label: "Go to Projects Vault", hint: "6", run: () => navigate("projects") },
-    { icon: "⚡", label: "Go to Live Activity & Clipper", hint: "7", run: () => navigate("activity") },
-    { icon: "＋", label: "Register Any Event (Anywhere)", hint: "Event", run: showRegisterModal },
-    { icon: "✦", label: "Run Background Sync (Antigravity)", hint: "Sync", run: runBackgroundSync },
-    { icon: "＋", label: "Create New Task", hint: "Task", run: () => showTaskModal() },
-    { icon: "🌙", label: "Toggle Dark / Cream Light Theme", hint: "Theme", run: toggleTheme },
-  ];
+  function getPaletteItems() {
+    const p = pack();
+    return [
+      { icon: p.navEmoji.today, label: p.nav.today, hint: "1", run: () => navigate("today") },
+      { icon: p.navEmoji.notes, label: p.nav.notes, hint: "2", run: () => navigate("notes") },
+      { icon: p.navEmoji.tasks, label: p.nav.tasks, hint: "3", run: () => navigate("tasks") },
+      { icon: p.navEmoji.study, label: p.nav.study, hint: "4", run: () => navigate("study") },
+      { icon: p.navEmoji.career, label: p.nav.career, hint: "5", run: () => navigate("career") },
+      { icon: p.navEmoji.projects, label: p.nav.projects, hint: "6", run: () => navigate("projects") },
+      { icon: p.navEmoji.activity, label: p.nav.activity, hint: "7", run: () => navigate("activity") },
+      { icon: "＋", label: p.registerBtn, hint: "Event", run: showRegisterModal },
+      { icon: "✦", label: p.syncBtn, hint: "Sync", run: runBackgroundSync },
+      { icon: "＋", label: p.newTaskBtn, hint: "Task", run: () => showTaskModal() },
+      { icon: "🌙", label: "Theme: Cozy Dark", hint: "Mode", run: () => applyTheme("dark", true) },
+      { icon: "🌷", label: "Theme: Cozy Cream (Light)", hint: "Mode", run: () => applyTheme("light", true) },
+      { icon: "🦸", label: "Theme: Superhero HQ", hint: "Mode", run: () => applyTheme("superhero", true) },
+      { icon: "🧙", label: "Theme: Wizarding School", hint: "Mode", run: () => applyTheme("wizarding", true) },
+    ];
+  }
 
   function openPalette() {
     paletteBackdrop.hidden = false;
     paletteInput.value = "";
+    paletteInput.placeholder = pack().quickJump;
     renderPaletteItems("");
     paletteInput.focus();
   }
@@ -526,7 +553,7 @@
   }
   function renderPaletteItems(query) {
     const q = query.trim().toLowerCase();
-    const filtered = PALETTE_ITEMS.filter((it) => !q || it.label.toLowerCase().includes(q));
+    const filtered = getPaletteItems().filter((it) => !q || it.label.toLowerCase().includes(q));
     paletteList.innerHTML = filtered
       .map(
         (it, i) => `<button class="palette-item" data-pidx="${i}" type="button"><span>${it.icon}</span><span>${esc(it.label)}</span><small>${esc(it.hint)}</small></button>`
@@ -540,19 +567,72 @@
     });
   }
 
-  // --- Theme ---
-  function applyTheme(theme) {
-    document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem("notespulse_theme", theme);
-    const icon = document.getElementById("theme-icon");
-    const label = document.getElementById("theme-label");
-    if (icon) icon.textContent = theme === "dark" ? "🌙" : "🌷";
-    if (label) label.textContent = theme === "dark" ? "Dark" : "Cream";
+  // --- Theme Application (updates colours, mascot, sidebar, mobile nav & all copy) ---
+  const MASCOT_STOPS = {
+    dark: ["#c4b5fd", "#f9a8d4", "#fde68a"],
+    light: ["#b8a3fb", "#f79ac9", "#fcd97a"],
+    superhero: ["#dc2626", "#ef4444", "#fbbf24"],
+    wizarding: ["#991b1b", "#d99b38", "#f3d27a"],
+  };
+
+  function normalizeTheme(theme) {
+    if (theme === "avengers") return "superhero";
+    if (theme === "hogwarts") return "wizarding";
+    return MASCOT_STOPS[theme] ? theme : "dark";
   }
 
-  function toggleTheme() {
-    const cur = document.documentElement.getAttribute("data-theme") || "dark";
-    applyTheme(cur === "dark" ? "light" : "dark");
+  function applyThemeChrome(theme) {
+    const p = pack();
+    const setTxt = (id, text) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    };
+
+    setTxt("quick-jump-label", p.quickJump);
+    setTxt("sidebar-register-label", p.registerBtn);
+    setTxt("sidebar-sync-label", p.syncBtn);
+    setTxt("active-mode-name", p.modeName);
+    setTxt("worker-mode-pill", p.brandSub);
+
+    const livePill = document.getElementById("live-status-pill");
+    if (livePill) {
+      livePill.textContent = livePill.classList.contains("live-pulse") ? p.liveOn : p.liveOff;
+    }
+
+    ["today", "notes", "tasks", "study", "career", "projects", "activity"].forEach((key) => {
+      setTxt(`nav-em-${key}`, p.navEmoji[key]);
+      setTxt(`nav-lb-${key}`, p.nav[key]);
+    });
+    ["today", "notes", "tasks", "study", "career", "projects"].forEach((key) => {
+      setTxt(`mob-em-${key}`, p.navEmoji[key]);
+      setTxt(`mob-lb-${key}`, p.mob[key]);
+    });
+
+    const stops = document.querySelectorAll("#pulseGrad stop");
+    if (stops.length === 3) {
+      MASCOT_STOPS[theme].forEach((c, i) => stops[i].setAttribute("stop-color", c));
+    }
+    paletteInput.placeholder = p.quickJump;
+  }
+
+  function applyTheme(rawTheme, notify = false) {
+    const safe = normalizeTheme(rawTheme);
+    document.documentElement.setAttribute("data-theme", safe);
+    localStorage.setItem("notespulse_theme", safe);
+
+    document.querySelectorAll("[data-set-theme]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.setTheme === safe);
+    });
+
+    applyThemeChrome(safe);
+    render();
+
+    if (notify) {
+      const p = pack();
+      const msg = p.themeSwitched[safe] || p.themeSwitched[ThemeCopy.resolveMode(safe)] || p.successGeneric;
+      toast(msg);
+      sparkle(10);
+    }
   }
 
   // --- Delegated Click Actions ---
@@ -570,6 +650,7 @@
     const actionEl = e.target.closest("[data-action]");
     if (!actionEl) return;
     const action = actionEl.dataset.action;
+    const p = pack();
 
     try {
       if (action === "sync-now") {
@@ -585,7 +666,7 @@
         const nextStatus = actionEl.dataset.status === "Done" ? "Todo" : "Done";
         await API.updateTask(id, { status: nextStatus });
         if (nextStatus === "Done") {
-          toast("Nice work! Tiny win checked off ✨");
+          toast(p.toasts.taskDone);
           sparkle(10);
         }
         render();
@@ -597,12 +678,12 @@
         if (task) showTaskModal(task);
       } else if (action === "delete-task") {
         await API.deleteTask(Number(actionEl.dataset.id));
-        toast("Task removed");
+        toast(p.toasts.taskDeleted);
         render();
         refreshBadges();
       } else if (action === "rollover-tasks") {
         const res = await API.rolloverTasks();
-        toast(res.moved_count ? `Rolled over ${res.moved_count} task(s) to today ↩` : "No overdue tasks to rollover!");
+        toast(res.moved_count ? p.toasts.rolloverDone(res.moved_count) : p.toasts.rolloverNone);
         render();
         refreshBadges();
       } else if (action === "new-card") {
@@ -612,13 +693,13 @@
         const rating = actionEl.dataset.rating;
         const res = await API.reviewFlashcard(id, rating);
         state.cardFlipped = false;
-        toast(rating === "Again" ? "We'll revisit that card soon 🫧" : `Rated ${rating}! Next review: ${res.next_review_date}`);
+        toast(rating === "Again" ? p.toasts.cardAgain : p.toasts.cardRated(rating, res.next_review_date));
         if (rating === "Easy") sparkle(10);
         render();
         refreshBadges();
       } else if (action === "delete-doc") {
         await API.deleteDocument(Number(actionEl.dataset.id));
-        toast("Study digest deleted");
+        toast(p.toasts.docDeleted);
         render();
         refreshBadges();
       } else if (action === "new-career") {
@@ -629,22 +710,22 @@
         if (item) await showCareerModal(item);
       } else if (action === "delete-career") {
         await API.deleteCareer(Number(actionEl.dataset.id));
-        toast("Opportunity deleted");
+        toast(p.toasts.careerDeleted);
         render();
         refreshBadges();
       } else if (action === "new-project") {
         showProjectModal();
       } else if (action === "edit-project") {
         const id = Number(actionEl.dataset.id);
-        const proj = cache.projects.find((p) => p.id === id);
+        const proj = cache.projects.find((pr) => pr.id === id);
         if (proj) showProjectModal(proj);
       } else if (action === "delete-project") {
         await API.deleteProject(Number(actionEl.dataset.id));
-        toast("Project deleted");
+        toast(p.toasts.projectDeleted);
         render();
       }
-    } catch (err) {
-      toast(err.message);
+    } catch (_) {
+      toast(p.errorGeneric);
     }
   });
 
@@ -652,10 +733,12 @@
   document.getElementById("sidebar-register-btn")?.addEventListener("click", showRegisterModal);
   document.getElementById("sidebar-sync-btn")?.addEventListener("click", runBackgroundSync);
   document.getElementById("mascot-wrap")?.addEventListener("click", () => {
-    toast("Pulse says: take a tiny sip of water! 💧✨");
+    toast(pack().mascotTip);
     sparkle(8);
   });
-  document.getElementById("theme-toggle-btn")?.addEventListener("click", toggleTheme);
+  document.querySelectorAll("[data-set-theme]").forEach((btn) => {
+    btn.addEventListener("click", () => applyTheme(btn.dataset.setTheme, true));
+  });
   document.getElementById("modal-close-btn")?.addEventListener("click", closeModal);
   modalBackdrop.addEventListener("click", (e) => {
     if (e.target === modalBackdrop) closeModal();
@@ -682,7 +765,6 @@
     const typing = tag === "input" || tag === "textarea" || tag === "select";
     if (typing || !modalBackdrop.hidden || !paletteBackdrop.hidden) return;
 
-    // Study review shortcuts
     if (state.route === "study") {
       if (e.code === "Space") {
         const stage = document.getElementById("flashcard-stage");
@@ -711,7 +793,7 @@
     }
   });
 
-  // Live Server-Sent Events stream (auto-updates from bookmarklet, watcher, API)
+  // Live Server-Sent Events stream
   function connectLiveStream() {
     const pill = document.getElementById("live-status-pill");
     if (!window.EventSource) return;
@@ -719,8 +801,8 @@
       const es = new EventSource("/api/stream");
       es.onopen = () => {
         if (pill) {
-          pill.textContent = "● Live";
           pill.classList.add("live-pulse");
+          pill.textContent = pack().liveOn;
         }
       };
       es.onmessage = (ev) => {
@@ -728,7 +810,7 @@
           const data = JSON.parse(ev.data);
           if (data.event_type === "connected") return;
           if (["event_registered", "task_captured", "note_captured", "auto_digest"].includes(data.event_type)) {
-            toast(`⚡ ${data.title}`);
+            toast(`${pack().navEmoji.activity} ${data.title}`);
             sparkle(8);
             refreshBadges();
             if (["activity", "today", "career", "tasks", "study"].includes(state.route)) {
@@ -741,15 +823,17 @@
       };
       es.onerror = () => {
         if (pill) {
-          pill.textContent = "○ Reconnecting";
           pill.classList.remove("live-pulse");
+          pill.textContent = pack().liveOff;
         }
       };
     } catch (_) {}
   }
 
-  // Boot
-  applyTheme(localStorage.getItem("notespulse_theme") || "dark");
-  render();
+  // Boot with saved theme (shows themed loading immediately)
+  const initialTheme = normalizeTheme(localStorage.getItem("notespulse_theme") || "dark");
+  document.documentElement.setAttribute("data-theme", initialTheme);
+  root.innerHTML = `<div class="loading-card">${esc(pack().loading)}</div>`;
+  applyTheme(initialTheme, false);
   connectLiveStream();
 })();
