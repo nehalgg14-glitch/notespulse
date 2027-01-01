@@ -1,4 +1,4 @@
-# NotesPulse OS
+# NotesPulse
 
 **A local-first Student & Career Operating System** that brings daily notes, tasks, PDF-to-flashcard study tools, project tracking, and career prep into one calm, fast workspace.
 
